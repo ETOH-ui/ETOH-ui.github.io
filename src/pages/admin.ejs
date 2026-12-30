@@ -1,0 +1,29 @@
+<section class="admin-egg" aria-labelledby="admin-egg-title">
+  <div class="admin-login-card" id="admin-login-card">
+    <span class="admin-egg-mark" aria-hidden="true">✦</span>
+    <h2 id="admin-egg-title">后台入口</h2>
+    <p>闲人免进，输入凭证试试？</p>
+    <form id="admin-egg-form" class="admin-egg-form">
+      <label>
+        <span>用户名</span>
+        <input name="username" type="text" autocomplete="off" required>
+      </label>
+      <label>
+        <span>密码</span>
+        <input name="password" type="password" autocomplete="off" required>
+      </label>
+      <button class="btn admin-login-button" type="submit">登录</button>
+      <p id="admin-egg-status" class="admin-egg-status" role="status" aria-live="polite"></p>
+    </form>
+  </div>
+
+  <div class="admin-egg-success" id="admin-egg-success" hidden>
+    <div class="admin-egg-message">
+      <span class="admin-egg-kicker">ACCESS GRANTED</span>
+      <h2>居然是大黑客</h2>
+      <p class="admin-egg-qa">QAQ</p>
+      <p class="admin-egg-caption">既然来了，收下这条圆滚滚的大肥鱼吧。</p>
+    </div>
+    <img class="admin-egg-fish" src="<%= url('/images/admin-fat-fish.gif') %>" alt="蓝色大肥鱼旋转动图" width="258" height="450">
+  </div>
+</section>

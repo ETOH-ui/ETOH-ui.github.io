@@ -27,7 +27,7 @@ import navList from '../config/nav.config.js';
 import friends from '../config/friends.config.js';
 
 import { renderMarkdown, slugify } from '../src/utils/markdown.js';
-import { toDate, formatDate, getYear } from '../src/utils/date.js';
+import { toDate, formatDate, toRFC822, getYear } from '../src/utils/date.js';
 import { countText, readingTime, formatCount, excerpt } from '../src/utils/readingTime.js';
 import * as fsu from '../src/utils/fs.js';
 
@@ -372,6 +372,13 @@ async function buildStaticPages(data) {
   });
   await fsu.writeFile(path.join(DIST, 'search', 'index.html'), searchHtml);
 
+  // 隐藏彩蛋页，不加入主导航
+  const adminHtml = await renderPage('pages/admin.ejs', {
+    ...data,
+    page: { title: '管理入口', url: '/admin/', type: 'admin' }
+  });
+  await fsu.writeFile(path.join(DIST, 'admin', 'index.html'), adminHtml);
+
   // 404
   const notFound = await renderPage('pages/404.ejs', {
     ...data,
@@ -428,6 +435,31 @@ ${urls
 </urlset>
 `;
   await fsu.writeFile(path.join(DIST, 'sitemap.xml'), sitemap);
+
+  // RSS 2.0：静态输出最近 20 篇文章，供订阅阅读器发现与更新
+  const feedUrl = absUrl('/feed.xml');
+  const feedItems = posts.slice(0, 20).map((post) => `  <item>
+    <title>${escapeXml(post.title)}</title>
+    <link>${escapeXml(absUrl(post.url))}</link>
+    <guid isPermaLink="true">${escapeXml(absUrl(post.url))}</guid>
+    <pubDate>${escapeXml(toRFC822(post.date))}</pubDate>
+    <description>${escapeXml(post.summary)}</description>
+${post.tags.map((tag) => `    <category>${escapeXml(tag)}</category>`).join('\n')}
+  </item>`);
+  const feed = `<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
+<channel>
+  <title>${escapeXml(site.name || site.title)}</title>
+  <link>${escapeXml(absUrl('/'))}</link>
+  <description>${escapeXml(site.description || '')}</description>
+  <language>${escapeXml(site.lang || 'zh-CN')}</language>
+  <lastBuildDate>${escapeXml(toRFC822(new Date()))}</lastBuildDate>
+  <atom:link href="${escapeXml(feedUrl)}" rel="self" type="application/rss+xml" />
+${feedItems.join('\n')}
+</channel>
+</rss>
+`;
+  await fsu.writeFile(path.join(DIST, 'feed.xml'), feed);
 
   return { searchIndex };
 }
@@ -609,7 +641,7 @@ async function build() {
   log.ok('归档 / 标签 / 关于 / 友链 / 搜索 / 404');
 
   await buildDataFiles(posts);
-  log.ok('search.json / posts.json / sitemap.xml');
+  log.ok('search.json / posts.json / sitemap.xml / feed.xml');
 
   const assets = await buildAssets();
   log.ok(`静态资源（public ${assets.publicCount} 个文件）`);

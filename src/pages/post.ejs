@@ -20,6 +20,14 @@
     <% } %>
   </div>
 
+  <div class="article-tools" aria-label="文章操作">
+    <button class="article-tool" id="copy-article-link" type="button">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-link"></use></svg>
+      <span>复制文章链接</span>
+    </button>
+    <span class="article-tool-status" id="article-tool-status" role="status" aria-live="polite"></span>
+  </div>
+
   <% if (post.tags.length || post.categories.length) { %>
     <div class="article-tags">
       <% post.categories.forEach(function (c) { %>

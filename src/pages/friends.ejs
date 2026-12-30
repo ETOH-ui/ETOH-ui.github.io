@@ -37,3 +37,53 @@
     </a>
   <% }); %>
 </div>
+
+<section class="friend-apply" aria-labelledby="friend-apply-title">
+  <div class="friend-apply-heading">
+    <h2 id="friend-apply-title">申请交换友链</h2>
+    <p>填写信息并通过验证后，可复制申请内容粘贴到邮件，或直接打开预填好的邮件草稿。</p>
+  </div>
+
+  <form id="friend-apply-form" class="friend-form">
+    <div class="friend-form-grid">
+      <label class="friend-field">
+        <span>站点名称 <b aria-hidden="true">*</b></span>
+        <input name="siteName" type="text" maxlength="60" autocomplete="organization" required>
+      </label>
+      <label class="friend-field">
+        <span>站点网址 <b aria-hidden="true">*</b></span>
+        <input name="siteUrl" type="url" placeholder="https://example.com" inputmode="url" required>
+      </label>
+      <label class="friend-field">
+        <span>联系邮箱 <b aria-hidden="true">*</b></span>
+        <input name="contactEmail" type="email" autocomplete="email" required>
+      </label>
+      <label class="friend-field">
+        <span>头像地址（可选）</span>
+        <input name="avatarUrl" type="url" placeholder="https://example.com/avatar.png" inputmode="url">
+      </label>
+      <label class="friend-field friend-field-wide">
+        <span>站点简介 <b aria-hidden="true">*</b></span>
+        <textarea name="siteDescription" rows="3" maxlength="180" required placeholder="简单介绍一下你的站点"></textarea>
+      </label>
+      <label class="friend-field friend-field-check">
+        <span id="friend-captcha-question">人机验证</span>
+        <input name="captchaAnswer" id="friend-captcha-answer" type="number" inputmode="numeric" required aria-labelledby="friend-captcha-question">
+      </label>
+    </div>
+
+    <label class="friend-honeypot" aria-hidden="true" tabindex="-1">
+      请勿填写
+      <input name="company" type="text" tabindex="-1" autocomplete="off">
+    </label>
+
+    <p class="friend-form-note">提交后不会自动收录。站点内容通过审核后才会添加友链。</p>
+    <div class="friend-form-actions">
+      <button class="btn friend-submit" id="friend-copy-application" type="button">复制申请内容</button>
+      <button class="btn friend-submit" type="submit">打开邮件草稿</button>
+      <span id="friend-form-status" class="friend-form-status" role="status" aria-live="polite"></span>
+    </div>
+  </form>
+
+  <p class="friend-email-fallback">也可以直接发邮件至 <a href="mailto:jianshuqv@outlook.com">jianshuqv@outlook.com</a></p>
+</section>

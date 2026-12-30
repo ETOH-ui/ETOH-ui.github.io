@@ -75,6 +75,40 @@
 
   applyMode(currentMode());
 
+  /* 主题切换时同步更新浏览器 UI 的配色提示 */
+  function updateColorScheme() {
+    let scheme = document.querySelector('meta[name="color-scheme"]');
+    if (!scheme) {
+      scheme = document.createElement('meta');
+      scheme.name = 'color-scheme';
+      document.head.appendChild(scheme);
+    }
+    scheme.content = root.getAttribute('data-theme') || 'light';
+  }
+  updateColorScheme();
+  if (modeBtn) modeBtn.addEventListener('click', updateColorScheme);
+  mql.addEventListener('change', updateColorScheme);
+
+  if (modeBtn) {
+    let themeFishTimer = null;
+    modeBtn.addEventListener('click', () => {
+      modeBtn.querySelector('.mode-fish-blink')?.remove();
+      window.clearTimeout(themeFishTimer);
+      const fishBadge = document.createElement('span');
+      fishBadge.className = 'mode-fish-blink';
+      fishBadge.setAttribute('aria-hidden', 'true');
+      const fishImage = document.createElement('img');
+      const base = window.__SITE__ && window.__SITE__.base ? window.__SITE__.base : '/';
+      fishImage.src = `${base.endsWith('/') ? base : `${base}/`}images/admin-fat-fish.gif`;
+      fishImage.alt = '';
+      const closedEye = document.createElement('span');
+      closedEye.className = 'mode-fish-eye';
+      fishBadge.append(fishImage, closedEye);
+      modeBtn.appendChild(fishBadge);
+      themeFishTimer = window.setTimeout(() => fishBadge.remove(), 1000);
+    });
+  }
+
   /* ------------------------------------------------------------------ */
   /* 3. 顶栏滚动行为 + 回到顶部                                           */
   /* ------------------------------------------------------------------ */
@@ -141,6 +175,182 @@
   }
 
   updateProgress();
+
+  /* 文章链接复制 */
+  const copyArticleLink = $('#copy-article-link');
+  const articleToolStatus = $('#article-tool-status');
+  if (copyArticleLink) {
+    copyArticleLink.addEventListener('click', async () => {
+      const link = window.location.href;
+      try {
+        await navigator.clipboard.writeText(link);
+      } catch (e) {
+        const field = document.createElement('textarea');
+        field.value = link;
+        field.setAttribute('readonly', '');
+        field.style.position = 'fixed';
+        field.style.opacity = '0';
+        document.body.appendChild(field);
+        field.select();
+        const copied = document.execCommand('copy');
+        field.remove();
+        if (!copied) throw new Error('clipboard unavailable');
+      }
+      if (articleToolStatus) articleToolStatus.textContent = '链接已复制';
+      window.setTimeout(() => {
+        if (articleToolStatus) articleToolStatus.textContent = '';
+      }, 2200);
+    });
+  }
+
+  /* 友链申请：本地校验后交给访客的邮件客户端发送 */
+  const friendForm = $('#friend-apply-form');
+  if (friendForm) {
+    const captchaQuestion = $('#friend-captcha-question');
+    const captchaAnswer = $('#friend-captcha-answer');
+    const friendFormStatus = $('#friend-form-status');
+    const copyApplication = $('#friend-copy-application');
+    const firstNumber = Math.floor(Math.random() * 8) + 2;
+    const secondNumber = Math.floor(Math.random() * 8) + 2;
+    const expectedAnswer = firstNumber + secondNumber;
+    captchaQuestion.textContent = `人机验证：${firstNumber} + ${secondNumber} = ?`;
+
+    function getApplication() {
+      friendFormStatus.textContent = '';
+      if (!friendForm.reportValidity()) return null;
+
+      const fields = new FormData(friendForm);
+      if (String(fields.get('company') || '').trim()) {
+        friendFormStatus.textContent = '申请未能通过验证。';
+        return null;
+      }
+      if (Number(captchaAnswer.value) !== expectedAnswer) {
+        captchaAnswer.setCustomValidity('计算结果不正确，请再试一次。');
+        captchaAnswer.reportValidity();
+        captchaAnswer.setCustomValidity('');
+        return null;
+      }
+
+      const siteUrl = String(fields.get('siteUrl') || '').trim();
+      let parsedUrl;
+      try {
+        parsedUrl = new URL(siteUrl);
+      } catch (error) {
+        friendFormStatus.textContent = '请填写有效的站点网址。';
+        return null;
+      }
+      if (!['http:', 'https:'].includes(parsedUrl.protocol)) {
+        friendFormStatus.textContent = '站点网址需要以 http:// 或 https:// 开头。';
+        return null;
+      }
+
+      const subject = `友链申请：${String(fields.get('siteName')).trim()}`;
+      const body = [
+        '你好，我想申请交换友链。以下是我的站点信息：',
+        '',
+        `站点名称：${String(fields.get('siteName')).trim()}`,
+        `站点网址：${siteUrl}`,
+        `站点简介：${String(fields.get('siteDescription')).trim()}`,
+        `头像地址：${String(fields.get('avatarUrl') || '').trim() || '未提供'}`,
+        `联系邮箱：${String(fields.get('contactEmail')).trim()}`,
+        '',
+        '我理解友链需要审核，通过后才会添加。'
+      ].join('\n');
+      return { subject, body };
+    }
+
+    friendForm.addEventListener('submit', (event) => {
+      event.preventDefault();
+      const application = getApplication();
+      if (!application) return;
+      friendFormStatus.textContent = '邮件草稿已准备，请在邮件客户端中确认并发送。';
+      window.location.href = `mailto:jianshuqv@outlook.com?subject=${encodeURIComponent(application.subject)}&body=${encodeURIComponent(application.body)}`;
+    });
+
+    if (copyApplication) {
+      copyApplication.addEventListener('click', async () => {
+        const application = getApplication();
+        if (!application) return;
+        const text = `收件人：jianshuqv@outlook.com\n主题：${application.subject}\n\n${application.body}`;
+        try {
+          await navigator.clipboard.writeText(text);
+        } catch (error) {
+          const field = document.createElement('textarea');
+          field.value = text;
+          field.setAttribute('readonly', '');
+          field.style.position = 'fixed';
+          field.style.opacity = '0';
+          document.body.appendChild(field);
+          field.select();
+          const copied = document.execCommand('copy');
+          field.remove();
+          if (!copied) {
+            friendFormStatus.textContent = '复制失败，请允许剪贴板权限后重试。';
+            return;
+          }
+        }
+        friendFormStatus.textContent = '申请内容已复制，粘贴到邮件后发送即可。';
+      });
+    }
+  }
+
+  /* 连续点侧栏头像三次，放出大肥鱼彩蛋 */
+  let avatarClickCount = 0;
+  let avatarClickTimer = null;
+  document.addEventListener('click', (event) => {
+    const avatarLink = event.target.closest('.sidebar-avatar');
+    if (!avatarLink) return;
+
+    event.preventDefault();
+    window.clearTimeout(avatarClickTimer);
+    avatarClickCount += 1;
+    if (avatarClickCount < 3) {
+      const destination = avatarLink.href;
+      avatarClickTimer = window.setTimeout(() => {
+        avatarClickCount = 0;
+        window.location.href = destination;
+      }, 750);
+      return;
+    }
+    avatarClickCount = 0;
+
+    const parade = document.createElement('div');
+    parade.className = 'fish-parade';
+    parade.setAttribute('aria-hidden', 'true');
+    const fish = document.createElement('img');
+    fish.className = 'fish-parade-image';
+    fish.alt = '';
+    const base = window.__SITE__ && window.__SITE__.base ? window.__SITE__.base : '/';
+    fish.src = `${base.endsWith('/') ? base : `${base}/`}images/admin-fat-fish.gif`;
+    parade.appendChild(fish);
+    for (let i = 0; i < 4; i += 1) {
+      const bubble = document.createElement('span');
+      bubble.className = 'fish-parade-bubble';
+      bubble.style.setProperty('--bubble-index', String(i));
+      parade.appendChild(bubble);
+    }
+    document.body.appendChild(parade);
+    window.setTimeout(() => parade.remove(), 3200);
+  });
+
+  /* 隐藏管理入口的前端彩蛋 */
+  const adminEggForm = $('#admin-egg-form');
+  if (adminEggForm) {
+    const adminStatus = $('#admin-egg-status');
+    const loginCard = $('#admin-login-card');
+    const successPanel = $('#admin-egg-success');
+    adminEggForm.addEventListener('submit', (event) => {
+      event.preventDefault();
+      const credentials = new FormData(adminEggForm);
+      if (credentials.get('username') === 'admin' && credentials.get('password') === 'admin') {
+        loginCard.hidden = true;
+        successPanel.hidden = false;
+        successPanel.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      } else {
+        adminStatus.textContent = '账号或密码不对，再想想？';
+      }
+    });
+  }
 
   /* ------------------------------------------------------------------ */
   /* 5. 文章目录高亮                                                     */
